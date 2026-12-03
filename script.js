@@ -51,16 +51,73 @@ let currentPokemon = null;
 let attemptsRemaining = 2;
 
 const alternativeButtons = document.querySelectorAll(
-  "#alternatives-collection",
+  "#alternatives-container button",
 );
+console.log(alternativeButtons);
 function generateAlternatives() {
-  const alternatives = [];
-  alternatives.push({ id: currentPokemon.id, name: currentPokemon.name });
-  for (let i = 1; i < 6; i++) {
-    if(alternatives.some((!)))
+  const alternatives = [currentPokemon];
+
+  while (alternatives.length < 6) {
+    const randomIndex = Math.floor(Math.random() * pokemonSpecies.length);
+    const randomPokemon = pokemonSpecies[randomIndex];
+
+    if (!alternatives.some((value) => value.id === randomPokemon.id)) {
+      alternatives.push(randomPokemon);
+    }
+  }
+
+  return shuffleArray(alternatives);
+}
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+
+  return array;
+}
+alternativeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    handleGuess(button);
+  });
+});
+
+function renderAlternatives() {
+  const alternatives = generateAlternatives();
+  alternativeButtons.forEach((button, index) => {
+    button.dataset.id = alternatives[index].id;
+    button.innerText = capitalizeFirstLetter(alternatives[index].name);
+    button.classList.remove("incorrect", "shake");
+    button.disabled = true;
+  });
+}
+let guessesLeft = 2;
+function handleGuess(button) {
+  console.log("B");
+  if (gameState !== "playing") return;
+  console.log("A");
+  if (Number(button.dataset.id) === currentPokemon.id) {
+    collectedPokemons.push(currentPokemon.id);
+    const index = pokemonPool.indexOf(currentPokemon.id);
+    playCaptureAnimation(currentPokemon);
+    if (index !== -1) {
+      pokemonPool.splice(index, 1);
+    }
+    saveToLocalStorage();
+    updateCollection();
+    gameState = "captured";
+  } else {
+    button.disabled = true;
+    button.classList.add("shake");
+    button.classList.add("incorrect", "shake");
+    guessesLeft--;
+  }
+  if (guessesLeft === 0) {
+    giveUp();
   }
 }
-
+console.log(alternativeButtons.length);
 function getNewestSprite(pokemon, direction) {
   for (let generation of generationOrder) {
     for (const [gameName, gameSprites] of Object.entries(
@@ -258,12 +315,15 @@ function openPokeball() {
 }
 nextPokeball.addEventListener("animationend", (event) => {
   if (event.animationName === "pokeball-open") {
+    console.log(gameState);
     startRound();
+    console.log(gameState);
   }
 });
 
 async function prepareRound() {
   gameState = "loading";
+  guessesLeft = 2;
   escapeImage.hidden = true;
   escapeImage.classList.remove("escaping");
   guessContainer.classList.remove("escaping");
@@ -285,6 +345,8 @@ async function prepareRound() {
   // hintButton.disabled = true;
 
   currentPokemon = await getRandomPokemon();
+  renderAlternatives();
+
   pokemonMask.hidden = true;
   const image = new Image();
   image.src = currentPokemon.sprite;
@@ -304,8 +366,9 @@ async function prepareRound() {
 function startRound() {
   nextPokeball.hidden = true;
   pokemonMask.hidden = false;
-  guessButton.disabled = false;
-  hintButton.disabled = false;
+  alternativeButtons.forEach((button) => {
+    button.disabled = false;
+  });
   gameState = "playing";
 }
 
@@ -402,7 +465,6 @@ escapeImage.addEventListener("animationend", (event) => {
     prepareRound();
   }
 });
-prepareRound();
 
 // const guessButton = document.getElementById("guess-button");
 // const guessInput = document.getElementById("guess-input");

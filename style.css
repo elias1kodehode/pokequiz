@@ -180,7 +180,77 @@ header h1.poketext {
   padding: var(--space-md);
   gap: var(--space-lg);
 }
+#alternatives-container {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
 
+  width: 100%;
+  max-width: 510px;
+}
+
+#alternatives-container button {
+  min-height: 52px;
+  padding: var(--space-md);
+
+  font: inherit;
+  font-weight: 600;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+
+  background-color: var(--surface);
+  color: var(--text);
+
+  border: var(--border-medium) solid var(--border);
+  border-radius: var(--radius-md);
+
+  box-shadow: 0 3px 0 var(--border);
+  cursor: pointer;
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+#alternatives-container button:not(:disabled):hover {
+  background-color: var(--pokemon-bg);
+  border-color: var(--accent-hover);
+  box-shadow: 0 3px 0 var(--accent-hover);
+  transform: translateY(-2px);
+}
+
+#alternatives-container button:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-hover);
+}
+
+#alternatives-container button:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 3px;
+}
+#alternatives-container button:disabled {
+  background-color: #e2e8f0;
+  color: var(--text-secondary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+#alternatives-container button.incorrect {
+  background-color: #fce4d6;
+  border-color: var(--incorrect);
+  color: var(--incorrect);
+  text-decoration: line-through;
+  box-shadow: none;
+}
+@media (max-width: 480px) {
+  #alternatives-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#alternatives-container button:disabled:not(.incorrect) {
+  color: transparent;
+}
 .guess-container {
   position: relative;
   display: grid;
@@ -278,7 +348,7 @@ header h1.poketext {
   color: var(--primary-text);
   border-color: transparent;
 }
-#guess-button.shake {
+#alternatives-container button.shake {
   animation: wrong-guess 350ms ease-in-out;
 }
 
@@ -315,11 +385,11 @@ header h1.poketext {
   background-color: var(--secondary-hover);
 }
 
-#pokemon-container button:not(#next-pokeball):disabled {
+/* #pokemon-container button:not(#next-pokeball):disabled {
   background-color: #e2e8f0;
   color: var(--text-secondary);
   border-color: var(--border);
-}
+} */
 
 #error-message {
   text-align: center;
