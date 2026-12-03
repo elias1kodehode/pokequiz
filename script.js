@@ -13,7 +13,7 @@ const collectionPercentage = document.getElementById("collection-percentage");
 const collectionProgressBar = document.getElementById(
   "collection-progress-bar",
 );
-
+let pokemonSpecies = [];
 const closeCollectionButton = document.getElementById(
   "close-collection-button",
 );
@@ -48,6 +48,18 @@ const pokemonPool = pokemonArray.filter(
 );
 
 let currentPokemon = null;
+let attemptsRemaining = 2;
+
+const alternativeButtons = document.querySelectorAll(
+  "#alternatives-collection",
+);
+function generateAlternatives() {
+  const alternatives = [];
+  alternatives.push({ id: currentPokemon.id, name: currentPokemon.name });
+  for (let i = 1; i < 6; i++) {
+    if(alternatives.some((!)))
+  }
+}
 
 function getNewestSprite(pokemon, direction) {
   for (let generation of generationOrder) {
@@ -97,8 +109,25 @@ captureDialog.addEventListener("close", () => {
   // Hide the silhouette
   // Show the Pokéball
 });
+async function initializeGame() {
+  pokemonSpecies = await fetchPokemonSpecies();
+  prepareRound();
+}
 
-async function updateCollection() {
+initializeGame();
+async function fetchPokemonSpecies() {
+  const pokemonListResponse = await fetchFromUrl(
+    "https://pokeapi.co/api/v2/pokemon-species?limit=1025",
+  );
+  const pokemonList = pokemonListResponse.results.map((pokemon) => {
+    const url = pokemon.url;
+    const id = Number(url.split("/").at(-2));
+    const name = pokemon.name;
+    return { id, name };
+  });
+  return pokemonList;
+}
+function updateCollection() {
   collectionProgressBar.value = collectedPokemons.length;
   collectionCount.innerText = `${collectedPokemons.length} of ${pokemonArray.length} Pokémon collected`;
   collectionRemaining.innerText = `${pokemonPool.length} remaining`;
@@ -109,18 +138,10 @@ async function updateCollection() {
     "pokemon-collection-container",
   );
   pokemonCollectionContainer.innerHTML = "";
-  const pokemonListResponse = await fetchFromUrl(
-    "https://pokeapi.co/api/v2/pokemon-species?limit=1025",
-  );
+
   const searchValue = searchBar.value.trim().toLowerCase();
 
-  const pokemonList = pokemonListResponse.results
-    .map((pokemon) => {
-      const url = pokemon.url;
-      const id = Number(url.split("/").at(-2));
-      const name = pokemon.name;
-      return { id, name };
-    })
+  const pokemonList = pokemonSpecies
     .filter((element) => {
       if (collectionFilter === "collected") {
         return collectedPokemons.includes(element.id);
@@ -221,10 +242,8 @@ async function showPokemonDetails(id) {
 }
 
 // DOM Init
-const guessButton = document.getElementById("guess-button");
 const guessContainer = document.querySelector(".guess-container");
-const guessInput = document.getElementById("guess-input");
-const hintButton = document.getElementById("hint-button");
+
 const pokemonMask = document.getElementById("pokemon-mask");
 const nextPokeball = document.getElementById("next-pokeball");
 
@@ -242,55 +261,28 @@ nextPokeball.addEventListener("animationend", (event) => {
     startRound();
   }
 });
-guessInput.addEventListener("input", () => {
-  errorStr.classList.add("invisible");
-});
-guessButton.addEventListener("click", () => handleGuess());
-function handleGuess() {
-  const result = checkInput(guessInput.value, currentPokemon.name);
-  if (result) {
-    collectedPokemons.push(currentPokemon.id);
-    const index = pokemonPool.indexOf(currentPokemon.id);
-    playCaptureAnimation(currentPokemon);
-    if (index !== -1) {
-      pokemonPool.splice(index, 1);
-    }
-    saveToLocalStorage();
-    updateCollection();
-    guessButton.disabled = true;
-    gameState = "captured";
-  } else {
-    errorStr.classList.remove("invisible");
-    hintButton.disabled = false;
-    guessButton.classList.add("shake");
-  }
-}
-guessButton.addEventListener("animationend", (event) => {
-  if (event.animationName === "wrong-guess") {
-    guessButton.classList.remove("shake");
-  }
-});
-hintButton.addEventListener("click", () => {
-  hintStr.classList.remove("invisible");
-  hintStr.innerText = revealHint(hintStr.innerText, currentPokemon.name);
-});
 
 async function prepareRound() {
   gameState = "loading";
   escapeImage.hidden = true;
   escapeImage.classList.remove("escaping");
   guessContainer.classList.remove("escaping");
-  errorStr.classList.add("invisible");
-  hintStr.classList.add("invisible");
-  hintStr.innerText = "";
-  hintButton.innerText = "Hint (0/2)";
-  hintCounter = 0;
-  hint = [];
   nextPokeball.classList.remove("opening");
   guessContainer?.classList.remove("flash");
-  guessInput.value = "";
-  guessButton.disabled = true;
-  hintButton.disabled = true;
+
+  //OLD HARDMODE
+  // guessInput.addEventListener("input", () => {
+  //   errorStr.classList.add("invisible");
+  // });
+  // errorStr.classList.add("invisible");
+  // hintStr.classList.add("invisible");
+  // hintStr.innerText = "";
+  // hintButton.innerText = "Hint (0/2)";
+  // hintCounter = 0;
+  // hint = [];
+  // guessInput.value = "";
+  // guessButton.disabled = true;
+  // hintButton.disabled = true;
 
   currentPokemon = await getRandomPokemon();
   pokemonMask.hidden = true;
@@ -399,10 +391,11 @@ function giveUp() {
   pokemonMask.hidden = true;
   escapeImage.src = currentPokemon.backSprite;
   escapeImage.hidden = false;
-  guessButton.disabled = true;
-  hintButton.disabled = true;
   escapeImage.classList.add("escaping");
   guessContainer.classList.add("escaping");
+  // OLD HARDMODE
+  // guessButton.disabled = true;
+  // hintButton.disabled = true;
 }
 escapeImage.addEventListener("animationend", (event) => {
   if (event.animationName === "pokemon-escape") {
@@ -410,3 +403,36 @@ escapeImage.addEventListener("animationend", (event) => {
   }
 });
 prepareRound();
+
+// const guessButton = document.getElementById("guess-button");
+// const guessInput = document.getElementById("guess-input");
+// const hintButton = document.getElementById("hint-button");
+// guessButton.addEventListener("click", () => handleGuess());
+// function handleGuess() {
+//   const result = checkInput(guessInput.value, currentPokemon.name);
+//   if (result) {
+//     collectedPokemons.push(currentPokemon.id);
+//     const index = pokemonPool.indexOf(currentPokemon.id);
+//     playCaptureAnimation(currentPokemon);
+//     if (index !== -1) {
+//       pokemonPool.splice(index, 1);
+//     }
+//     saveToLocalStorage();
+//     updateCollection();
+//     guessButton.disabled = true;
+//     gameState = "captured";
+//   } else {
+//     errorStr.classList.remove("invisible");
+//     hintButton.disabled = false;
+//     guessButton.classList.add("shake");
+//   }
+// }
+// guessButton.addEventListener("animationend", (event) => {
+//   if (event.animationName === "wrong-guess") {
+//     guessButton.classList.remove("shake");
+//   }
+// });
+// hintButton.addEventListener("click", () => {
+//   hintStr.classList.remove("invisible");
+//   hintStr.innerText = revealHint(hintStr.innerText, currentPokemon.name);
+// });
